@@ -35,7 +35,7 @@ const NextBusesPanel: React.FC<NextBusesPanelProps> = ({ shuttles, stops }) => {
   };
 
   // Estimate ETA (simplified: use a fixed estimate based on distance)
-  const estimateEta = (shuttle: Shuttle): number => {
+  const estimateEta = (_shuttle: Shuttle): number => {
     // Simplified: return a random estimate between 1-10 minutes
     // In a real app, this would calculate based on route distance and speed
     return Math.floor(Math.random() * 10) + 1;

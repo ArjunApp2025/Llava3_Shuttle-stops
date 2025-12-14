@@ -9,6 +9,23 @@ export function useBaggageStats(): BaggageStats {
   });
 
   useEffect(() => {
+    // Initialize with some anomalies to start
+    setStats(prev => ({
+      ...prev,
+      anomalyFlags: [
+        {
+          id: 'anomaly-initial-1',
+          message: 'Unattended bag detected at T3 – near shelter',
+          ageMinutes: 2.5,
+        },
+        {
+          id: 'anomaly-initial-2',
+          message: 'High baggage density at T6',
+          ageMinutes: 1.0,
+        },
+      ],
+    }));
+
     const interval = setInterval(() => {
       setStats(prev => {
         // Random walk for total bags (250-400 range)
@@ -29,14 +46,27 @@ export function useBaggageStats(): BaggageStats {
           ageMinutes: flag.ageMinutes + 0.25, // Increment by 15 seconds (0.25 min)
         }));
 
-        // Occasionally add new anomaly (10% chance)
+        // Add new anomalies more frequently (50% chance, up to 8 anomalies)
         let newAnomalies = [...updatedAnomalies];
-        if (Math.random() < 0.1 && newAnomalies.length < 3) {
-          const locations = ['T1', 'T3', 'T4', 'T6', 'Economy Parking', 'Remote Lot'];
+        if (Math.random() < 0.5 && newAnomalies.length < 8) {
+          const locations = [
+            'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 
+            'TBIT', 'Economy Parking', 'Remote Lot', 'Theme Building',
+            'East CTA', 'West CTA', 'Intermodal Facility'
+          ];
           const messages = [
             'Unattended bag detected at {location} – near shelter',
             'High baggage density at {location}',
             'Suspicious bag pattern at {location}',
+            'Oversized bag accumulation at {location}',
+            'Bag left unattended for >10 min at {location}',
+            'Unusual baggage movement detected at {location}',
+            'Multiple bags blocking walkway at {location}',
+            'Baggage detection system alert at {location}',
+            'Potential security concern at {location}',
+            'Baggage overflow at {location}',
+            'Irregular bag placement at {location}',
+            'High-risk baggage pattern at {location}',
           ];
           const location = locations[Math.floor(Math.random() * locations.length)];
           const message = messages[Math.floor(Math.random() * messages.length)].replace(
@@ -45,14 +75,41 @@ export function useBaggageStats(): BaggageStats {
           );
 
           newAnomalies.push({
-            id: `anomaly-${Date.now()}`,
+            id: `anomaly-${Date.now()}-${Math.random()}`,
             message,
             ageMinutes: 0,
           });
         }
 
-        // Remove anomalies older than 30 minutes
-        newAnomalies = newAnomalies.filter(a => a.ageMinutes < 30);
+        // Sometimes add multiple anomalies at once (20% chance)
+        if (Math.random() < 0.2 && newAnomalies.length < 6) {
+          const locations = [
+            'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 
+            'TBIT', 'Economy Parking', 'Remote Lot', 'Theme Building',
+            'East CTA', 'West CTA', 'Intermodal Facility'
+          ];
+          const messages = [
+            'Unattended bag detected at {location} – near shelter',
+            'High baggage density at {location}',
+            'Suspicious bag pattern at {location}',
+            'Oversized bag accumulation at {location}',
+            'Bag left unattended for >10 min at {location}',
+          ];
+          const location = locations[Math.floor(Math.random() * locations.length)];
+          const message = messages[Math.floor(Math.random() * messages.length)].replace(
+            '{location}',
+            location
+          );
+
+          newAnomalies.push({
+            id: `anomaly-${Date.now()}-${Math.random()}`,
+            message,
+            ageMinutes: 0,
+          });
+        }
+
+        // Remove anomalies older than 45 minutes (increased from 30 to show more)
+        newAnomalies = newAnomalies.filter(a => a.ageMinutes < 45);
 
         return {
           totalBags: newTotalBags,

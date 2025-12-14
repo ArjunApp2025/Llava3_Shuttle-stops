@@ -18,15 +18,10 @@ const TrendsPanel: React.FC<TrendsPanelProps> = ({ onTimeTrend, avgWaitPerStop, 
     return stops.find(s => s.id === stopId)?.name || stopId;
   };
 
-  // Normalize trend values for display (0-100%)
-  const maxTrendValue = Math.max(...onTimeTrend.map(t => t.value), 100);
-  const minTrendValue = Math.min(...onTimeTrend.map(t => t.value), 0);
-
   // Calculate trend direction (improving or declining)
   const currentOnTime = kpi.onTimePct;
   const avgOnTime = onTimeTrend.reduce((sum, p) => sum + p.value, 0) / onTimeTrend.length;
   const trendDirection = currentOnTime > avgOnTime ? 'up' : currentOnTime < avgOnTime ? 'down' : 'stable';
-  const trendDiff = Math.abs(currentOnTime - avgOnTime);
 
   return (
     <div className="bg-[#1a2332] rounded-lg shadow-xl p-4 border-l-4 border-[#10b981] border border-slate-700">

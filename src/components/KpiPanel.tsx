@@ -1,11 +1,27 @@
 import React from 'react';
 import { KpiMetrics } from '../types';
 
+export type TimelineOption = '15min' | '30min' | '1hour' | '2hours' | '4hours' | '24hours';
+
 interface KpiPanelProps {
   kpi: KpiMetrics;
+  timeline?: TimelineOption;
+  onTimelineChange?: (timeline: TimelineOption) => void;
 }
 
-const KpiPanel: React.FC<KpiPanelProps> = ({ kpi }) => {
+const KpiPanel: React.FC<KpiPanelProps> = ({ kpi, timeline = '30min', onTimelineChange }) => {
+  const timelineOptions: { value: TimelineOption; label: string }[] = [
+    { value: '15min', label: '15 min' },
+    { value: '30min', label: '30 min' },
+    { value: '1hour', label: '1 hour' },
+    { value: '2hours', label: '2 hours' },
+    { value: '4hours', label: '4 hours' },
+    { value: '24hours', label: '24 hours' },
+  ];
+
+  const getTimelineLabel = (value: TimelineOption): string => {
+    return timelineOptions.find(opt => opt.value === value)?.label || '30 min';
+  };
   const getOnTimeColor = (percent: number) => {
     if (percent >= 85) return { bg: 'bg-green-500/10', text: 'text-green-400', bar: 'bg-green-500', border: 'border-green-500/30', badge: 'bg-green-500/20 text-green-400' };
     if (percent >= 70) return { bg: 'bg-amber-500/10', text: 'text-amber-400', bar: 'bg-amber-500', border: 'border-amber-500/30', badge: 'bg-amber-500/20 text-amber-400' };
@@ -30,7 +46,24 @@ const KpiPanel: React.FC<KpiPanelProps> = ({ kpi }) => {
 
   return (
     <div className="bg-[#1a2332] rounded-lg shadow-xl p-4 border-l-4 border-[#60a5fa] border border-slate-700">
-      <h2 className="text-lg font-bold text-white mb-3">Service KPIs (last 30 min)</h2>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-lg font-bold text-white">Service KPIs</h2>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-400 font-medium">Timeline:</span>
+          <select
+            value={timeline}
+            onChange={(e) => onTimelineChange?.(e.target.value as TimelineOption)}
+            className="bg-[#334155] text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-600 hover:border-[#60a5fa] focus:outline-none focus:ring-2 focus:ring-[#60a5fa] focus:border-transparent transition-all cursor-pointer"
+          >
+            {timelineOptions.map(option => (
+              <option key={option.value} value={option.value} className="bg-[#334155]">
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="text-xs text-slate-400 mb-3 font-medium">Last {getTimelineLabel(timeline)}</div>
       <div className="grid grid-cols-1 gap-2.5">
         {/* Stop Wait */}
         <div className={`${stopWaitColor.bg} rounded-lg p-3 border ${stopWaitColor.border} shadow-sm`}>

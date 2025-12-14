@@ -1,6 +1,6 @@
 import React from 'react';
 import { MapContainer, TileLayer, Polyline, Marker, Tooltip, useMapEvents } from 'react-leaflet';
-import { LatLngExpression, divIcon, LatLng } from 'leaflet';
+import { LatLngExpression, divIcon } from 'leaflet';
 import { Stop, Shuttle } from '../types';
 
 interface ShuttleMapProps {
@@ -177,8 +177,8 @@ const ShuttleMap: React.FC<ShuttleMapProps> = ({
   return (
     <div className={`relative h-full w-full rounded-2xl overflow-hidden bg-slate-100 ${className}`}>
       <MapContainer
-        center={[33.9416, -118.4085]}
-        zoom={14}
+        center={[33.9433, -118.4140]} // Centered on TBIT (Tom Bradley International Terminal) for better view of all terminals
+        zoom={15}
         style={{ height: '100%', width: '100%' }}
         zoomControl={true}
       >

@@ -4,15 +4,24 @@ import ShuttleMap from './ShuttleMap';
 import NextBusesPanel from './NextBusesPanel';
 import PassengerProfilesPanel from './PassengerProfilesPanel';
 import BaggageWidget from './BaggageWidget';
-import KpiPanel from './KpiPanel';
+import KpiPanel, { TimelineOption } from './KpiPanel';
 import TrendsPanel from './TrendsPanel';
 import { useSimulatedShuttles } from '../hooks/useSimulatedShuttles';
 import { usePassengerProfiles } from '../hooks/usePassengerProfiles';
 import { useBaggageStats } from '../hooks/useBaggageStats';
 import { useKpiMetrics } from '../hooks/useKpiMetrics';
-import { routeCoordinates, stops } from '../mapData';
+import { stops } from '../mapData';
+import { laxRoutePoints, routePointsToLatLng } from '../config/laxRoute';
 import { TimePoint } from '../types';
 import { LatLngExpression } from 'leaflet';
+
+// Helper to ensure LatLngExpression is a tuple [number, number]
+function asTuple(expr: LatLngExpression): [number, number] {
+  if (Array.isArray(expr)) {
+    return [expr[0], expr[1]];
+  }
+  return [expr.lat, expr.lng];
+}
 
 // Generate trend data (simplified - in production this would come from a hook or API)
 function generateOnTimeTrend(kpi: { onTimePct: number }): TimePoint[] {
@@ -45,11 +54,11 @@ function interpolateRoute(keyPoints: LatLngExpression[], segmentsPerSegment: num
   const interpolated: LatLngExpression[] = [];
   
   for (let i = 0; i < keyPoints.length; i++) {
-    const current = keyPoints[i];
-    const next = keyPoints[(i + 1) % keyPoints.length]; // Wrap around for loop
+    const current = asTuple(keyPoints[i]);
+    const next = asTuple(keyPoints[(i + 1) % keyPoints.length]); // Wrap around for loop
     
     // Add the current key point
-    interpolated.push(current);
+    interpolated.push([current[0], current[1]]);
     
     // Interpolate between current and next
     for (let j = 1; j < segmentsPerSegment; j++) {
@@ -63,36 +72,72 @@ function interpolateRoute(keyPoints: LatLngExpression[], segmentsPerSegment: num
   return interpolated;
 }
 
-// Initial 8 key route points (reduced from many points)
-const initialKeyRoutePoints: LatLngExpression[] = [
-  [33.9416, -118.4085], // T1 – Arrivals
-  [33.9430, -118.4065], // T3 – Departures
-  [33.9460, -118.4035], // T6 – Center
-  [33.9450, -118.4015], // Westward turn
-  [33.9420, -118.4020], // Southwest
-  [33.9400, -118.4075], // Near parking
-  [33.9395, -118.4095], // Ride Share / Remote Lot
-  [33.9405, -118.4090], // Return northeast
-];
+// Extract key route points for editing (major stops)
+// These are key stops that can be modified via the route editor
+function extractKeyRoutePoints(routePoints: typeof laxRoutePoints): LatLngExpression[] {
+  // Extract key stops for editing: T1, T4, T8, Economy Parking, Theme Building
+  const keyPointIds = [
+    'rp-001', // T1
+    'rp-011', // T4
+    'rp-023', // T8
+    'rp-026', // Economy Parking
+    'rp-032', // Theme Building
+  ];
+  
+  return keyPointIds.map(id => {
+    const point = routePoints.find(rp => rp.id === id);
+    return point ? [point.lat, point.lng] : [0, 0];
+  }).filter(p => p[0] !== 0 || p[1] !== 0) as LatLngExpression[];
+}
+
+// Get the full detailed route from config
+const fullRoute = routePointsToLatLng(laxRoutePoints);
+
+// Initial key route points for editing (extracted from full route)
+const initialKeyRoutePoints = extractKeyRoutePoints(laxRoutePoints);
 
 const Dashboard: React.FC = () => {
-  // Store only 8 key draggable points
+  // Store key route points for editing (one per terminal)
   const [keyRoutePoints, setKeyRoutePoints] = React.useState<LatLngExpression[]>(initialKeyRoutePoints);
   
-  // Interpolate smooth route from key points
-  const smoothRoute = React.useMemo(() => interpolateRoute(keyRoutePoints, 3), [keyRoutePoints]);
+  // Use the full detailed route from LAX config for display and simulation
+  // The route editor modifies key points, but we use the full route for accuracy
+  const displayRoute = React.useMemo(() => {
+    // If key points have been modified, interpolate a route from them
+    // Otherwise, use the full detailed route from config
+    const hasModifications = keyRoutePoints.some((kp, i) => {
+      const initial = initialKeyRoutePoints[i];
+      if (!initial) return false;
+      const kpTuple = asTuple(kp);
+      const initTuple = asTuple(initial);
+      return Math.abs(kpTuple[0] - initTuple[0]) > 0.0001 || Math.abs(kpTuple[1] - initTuple[1]) > 0.0001;
+    });
+    
+    if (hasModifications) {
+      // User has edited the route - interpolate from key points
+      return interpolateRoute(keyRoutePoints, 8); // More segments for smoother curve
+    } else {
+      // Use the full detailed route from config
+      return fullRoute;
+    }
+  }, [keyRoutePoints]);
   
-  const { shuttles, lastUpdated } = useSimulatedShuttles(smoothRoute, stops, 4);
+  const { shuttles, lastUpdated } = useSimulatedShuttles(displayRoute, stops, 4);
   const passengerSummary = usePassengerProfiles(shuttles);
   const baggage = useBaggageStats();
-  const kpi = useKpiMetrics(shuttles);
+
+  // Timeline state for KPI panel
+  const [kpiTimeline, setKpiTimeline] = React.useState<TimelineOption>('30min');
+  
+  // Pass timeline to KPI hook so values adjust based on selected time period
+  const kpi = useKpiMetrics(shuttles, kpiTimeline);
 
   const favoriteStop = stops[0];
   
   // Find next shuttle to favorite stop
   const nextShuttleToFavorite = shuttles
     .filter(s => s.nextStopId === favoriteStop.id)
-    .sort((a, b) => {
+    .sort(() => {
       // Simple ETA estimate (in real app, calculate from route distance)
       return Math.random() - 0.5;
     })[0];
@@ -113,7 +158,7 @@ const Dashboard: React.FC = () => {
           <ShuttleMap
             shuttles={shuttles}
             stops={stops}
-            route={smoothRoute}
+            route={displayRoute}
             keyRoutePoints={keyRoutePoints}
             onKeyRoutePointsUpdate={setKeyRoutePoints}
             lastUpdated={lastUpdated}
@@ -139,7 +184,7 @@ const Dashboard: React.FC = () => {
 
           {/* Right Column: Service KPIs and Trends */}
           <div className="w-1/2 flex flex-col gap-3 overflow-y-auto pr-1">
-            <KpiPanel kpi={kpi} />
+            <KpiPanel kpi={kpi} timeline={kpiTimeline} onTimelineChange={setKpiTimeline} />
             <TrendsPanel
               onTimeTrend={onTimeTrend}
               avgWaitPerStop={avgWaitPerStop}

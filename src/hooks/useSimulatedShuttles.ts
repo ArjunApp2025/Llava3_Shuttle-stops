@@ -2,6 +2,14 @@ import { useState, useEffect, useRef } from 'react';
 import { LatLngExpression } from 'leaflet';
 import { Stop, Shuttle } from '../types';
 
+// Helper to ensure LatLngExpression is a tuple [number, number]
+function asTuple(expr: LatLngExpression): [number, number] {
+  if (Array.isArray(expr)) {
+    return [expr[0], expr[1]];
+  }
+  return [expr.lat, expr.lng];
+}
+
 // Helper to calculate distance between two lat/lng points (Haversine formula, simplified)
 function distance(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371; // Earth radius in km
@@ -28,8 +36,8 @@ function interpolateRoute(route: LatLngExpression[], t: number): [number, number
   let totalLength = 0;
 
   for (let i = 0; i < route.length; i++) {
-    const current = route[i];
-    const next = route[(i + 1) % route.length];
+    const current = asTuple(route[i]);
+    const next = asTuple(route[(i + 1) % route.length]);
     const segLen = distance(current[0], current[1], next[0], next[1]);
     segmentLengths.push(segLen);
     totalLength += segLen;
@@ -43,8 +51,8 @@ function interpolateRoute(route: LatLngExpression[], t: number): [number, number
     if (accumulated + segmentLengths[i] >= targetDistance) {
       // Interpolate within this segment
       const segmentT = (targetDistance - accumulated) / segmentLengths[i];
-      const current = route[i];
-      const next = route[(i + 1) % route.length];
+      const current = asTuple(route[i]);
+      const next = asTuple(route[(i + 1) % route.length]);
       const lat = current[0] + (next[0] - current[0]) * segmentT;
       const lng = current[1] + (next[1] - current[1]) * segmentT;
       return [lat, lng];
@@ -53,7 +61,7 @@ function interpolateRoute(route: LatLngExpression[], t: number): [number, number
   }
 
   // Fallback to last point
-  const last = route[route.length - 1];
+  const last = asTuple(route[route.length - 1]);
   return [last[0], last[1]];
 }
 
@@ -141,7 +149,7 @@ export function useSimulatedShuttles(
     if (route.length === 0 || stops.length === 0) return;
 
     const interval = setInterval(() => {
-      setShuttles(prevShuttles => {
+      setShuttles(_prevShuttles => {
         const routeLengthKm = calculateRouteLength(route);
         
         return stateRef.current.map(state => {
@@ -199,8 +207,8 @@ export function useSimulatedShuttles(
 function calculateRouteLength(route: LatLngExpression[]): number {
   let total = 0;
   for (let i = 0; i < route.length; i++) {
-    const current = route[i];
-    const next = route[(i + 1) % route.length];
+    const current = asTuple(route[i]);
+    const next = asTuple(route[(i + 1) % route.length]);
     total += distance(current[0], current[1], next[0], next[1]);
   }
   return total;
