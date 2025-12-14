@@ -1,0 +1,56 @@
+{
+  "name": "lax-shuttle-dashboard",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Real-time LAX Shuttle Stops Dashboard - A comprehensive monitoring dashboard for airport shuttle operations with live tracking, occupancy monitoring, and KPI analytics",
+  "keywords": [
+    "shuttle",
+    "dashboard",
+    "airport",
+    "real-time",
+    "monitoring",
+    "react",
+    "typescript",
+    "leaflet",
+    "tailwindcss"
+  ],
+  "author": "HCLTech VisionX Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/lax-shuttle-dashboard.git"
+  },
+  "homepage": "https://github.com/your-org/lax-shuttle-dashboard#readme",
+  "bugs": {
+    "url": "https://github.com/your-org/lax-shuttle-dashboard/issues"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "lint": "echo 'No linter configured'",
+    "clean": "rm -rf dist node_modules"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-leaflet": "^4.2.1",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.8",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.32",
+    "tailwindcss": "^3.3.6",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.8"
+  }
+}
+
